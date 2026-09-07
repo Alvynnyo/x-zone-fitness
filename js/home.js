@@ -158,3 +158,116 @@ document.addEventListener('DOMContentLoaded', () => {
     loadGymPhoto(element.dataset.pexelsQuery, element);
   });
 });
+
+// Widget vidéo autonome : état, événements et verrouillage distincts du modal contact.
+(function initVideoThumb() {
+  const setup = () => {
+    const playButton = document.getElementById('video-thumb-launcher');
+    const lightbox = document.getElementById('video-thumb-lightbox');
+    const closeButton = document.getElementById('video-thumb-close');
+    const player = document.getElementById('video-thumb-player');
+
+    if (!playButton || !lightbox || !closeButton || !player) return;
+
+    let videoTrigger = null;
+    let inertSiblings = [];
+
+    const getFocusableElements = () => Array.from(
+      lightbox.querySelectorAll('button:not([disabled]), iframe, [href], [tabindex]:not([tabindex="-1"])')
+    ).filter(element => !element.hasAttribute('hidden'));
+
+    const setBackgroundInert = shouldBeInert => {
+      if (shouldBeInert) {
+        inertSiblings = Array.from(document.body.children).filter(element => (
+          element !== lightbox && element.tagName !== 'SCRIPT' && !element.inert
+        ));
+        inertSiblings.forEach(element => { element.inert = true; });
+        return;
+      }
+
+      inertSiblings.forEach(element => { element.inert = false; });
+      inertSiblings = [];
+    };
+
+    const openVideoThumbLightbox = trigger => {
+      if (lightbox.classList.contains('is-open')) return;
+
+      videoTrigger = trigger instanceof HTMLElement ? trigger : playButton;
+
+      const iframe = document.createElement('iframe');
+      iframe.src = 'https://www.youtube-nocookie.com/embed/COiZtMYQcIc?autoplay=1&rel=0';
+      iframe.title = 'Vidéo de présentation de Samuel';
+      iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+      iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+      iframe.allowFullscreen = true;
+      player.appendChild(iframe);
+
+      lightbox.classList.add('is-open');
+      lightbox.setAttribute('aria-hidden', 'false');
+      document.body.classList.add('video-thumb-open');
+      setBackgroundInert(true);
+      closeButton.focus({ preventScroll: true });
+      window.setTimeout(() => {
+        if (lightbox.classList.contains('is-open')) closeButton.focus({ preventScroll: true });
+      }, 0);
+    };
+
+    const closeVideoThumbLightbox = () => {
+      if (!lightbox.classList.contains('is-open')) return;
+
+      player.querySelector('iframe')?.remove();
+      lightbox.classList.remove('is-open');
+      lightbox.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('video-thumb-open');
+      setBackgroundInert(false);
+      videoTrigger?.focus();
+      videoTrigger = null;
+    };
+
+    const trapVideoFocus = event => {
+      if (!lightbox.classList.contains('is-open') || event.key !== 'Tab') return;
+
+      const focusableElements = getFocusableElements();
+      if (!focusableElements.length) {
+        event.preventDefault();
+        closeButton.focus();
+        return;
+      }
+
+      const first = focusableElements[0];
+      const last = focusableElements[focusableElements.length - 1];
+
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    playButton.addEventListener('click', () => openVideoThumbLightbox(playButton));
+    closeButton.addEventListener('click', closeVideoThumbLightbox);
+    lightbox.addEventListener('click', event => {
+      if (event.target === lightbox) closeVideoThumbLightbox();
+    });
+    lightbox.addEventListener('keydown', trapVideoFocus);
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && lightbox.classList.contains('is-open')) {
+        event.preventDefault();
+        closeVideoThumbLightbox();
+      }
+    });
+    document.addEventListener('focusin', event => {
+      if (lightbox.classList.contains('is-open') && !lightbox.contains(event.target)) {
+        closeButton.focus();
+      }
+    });
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', setup);
+  } else {
+    setup();
+  }
+})();
