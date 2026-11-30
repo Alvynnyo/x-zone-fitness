@@ -8,10 +8,12 @@ function renderGallery(filter = 'all') {
   const grid = document.getElementById('gallery-grid');
   if (!grid) return;
   const filters = document.getElementById('gallery-filters');
-  if (filters) filters.hidden = galleryItems.length === 0;
+  if (filters) filters.hidden = false;
   currentItems = filter === 'all' ? galleryItems : galleryItems.filter(i => i.category === filter);
 
-  if (currentItems.length === 0) {
+  const showVideo = filter === 'all' || filter === 'coaching';
+
+  if (currentItems.length === 0 && !showVideo) {
     grid.innerHTML = `
       <div class="gallery-empty" role="status">
         <h3>Les photos arrivent bientôt.</h3>
@@ -21,7 +23,14 @@ function renderGallery(filter = 'all') {
     return;
   }
 
-  grid.innerHTML = currentItems.map((item, idx) => `
+  const videoCard = showVideo ? `
+    <button class="gallery-item gallery-video-card" type="button" id="gallery-video-launcher" aria-label="Lire Lat pulldown : le tirage vertical">
+      <img class="gallery-video-image" src="images/intro-short.webp" alt="" loading="lazy">
+      <span class="gallery-video-placeholder"><span class="gallery-video-play" aria-hidden="true">&#9654;</span></span>
+      <span class="gallery-item-overlay"><span class="gallery-item-caption">Lat pulldown : le tirage vertical</span></span>
+    </button>
+  ` : '';
+  grid.innerHTML = videoCard + currentItems.map((item, idx) => `
     <div class="gallery-item" onclick="openLightbox(${idx})">
       <img src="${item.src}" alt="${item.caption}" loading="lazy">
       <div class="gallery-item-overlay">
@@ -96,3 +105,60 @@ document.getElementById('gallery-lightbox')?.addEventListener('click', function(
 Object.assign(window, { renderGallery, openLightbox, closeLightbox, lightboxNav });
 
 document.addEventListener('DOMContentLoaded', () => renderGallery());
+
+
+// Lecteur autonome, suivant le comportement du lecteur d'accueil.
+(() => {
+  const lightbox = document.getElementById('gallery-video-lightbox');
+  const closeButton = document.getElementById('gallery-video-close');
+  const player = document.getElementById('gallery-video-player');
+  let trigger = null;
+  let inertSiblings = [];
+
+  document.getElementById('gallery-grid')?.addEventListener('click', event => {
+    const button = event.target.closest('#gallery-video-launcher');
+    if (!button) return;
+    trigger = button;
+    const iframe = document.createElement('iframe');
+    iframe.src = 'https://www.youtube-nocookie.com/embed/tvwkt3dNKR0?autoplay=1&rel=0';
+    iframe.title = 'Lat pulldown : le tirage vertical';
+    iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+    iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+    iframe.allowFullscreen = true;
+    player.appendChild(iframe);
+    lightbox.classList.add('is-open');
+    lightbox.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('video-thumb-open');
+    inertSiblings = Array.from(document.body.children).filter(el => el !== lightbox && el.tagName !== 'SCRIPT' && !el.inert);
+    inertSiblings.forEach(el => { el.inert = true; });
+    closeButton.focus({ preventScroll: true });
+  });
+
+  function closeVideo() {
+    if (!lightbox.classList.contains('is-open')) return;
+    player.replaceChildren();
+    lightbox.classList.remove('is-open');
+    lightbox.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('video-thumb-open');
+    inertSiblings.forEach(el => { el.inert = false; });
+    inertSiblings = [];
+    trigger?.focus();
+    trigger = null;
+  }
+  closeButton.addEventListener('click', closeVideo);
+  lightbox.addEventListener('click', event => { if (event.target === lightbox) closeVideo(); });
+  document.addEventListener('keydown', event => {
+    if (!lightbox.classList.contains('is-open')) return;
+    if (event.key === 'Escape') { event.preventDefault(); closeVideo(); return; }
+    if (event.key !== 'Tab') return;
+    const focusable = Array.from(lightbox.querySelectorAll('button, iframe, a[href]'));
+    if (event.shiftKey && document.activeElement === focusable[0]) {
+      event.preventDefault(); focusable[focusable.length - 1].focus();
+    } else if (!event.shiftKey && document.activeElement === focusable[focusable.length - 1]) {
+      event.preventDefault(); focusable[0].focus();
+    }
+  });
+  document.addEventListener('focusin', event => {
+    if (lightbox.classList.contains('is-open') && !lightbox.contains(event.target)) closeButton.focus();
+  });
+})();
