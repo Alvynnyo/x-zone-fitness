@@ -1,4 +1,22 @@
 let lastContactTrigger = null;
+let activeOverlay = null;
+let inertOverlaySiblings = [];
+
+function setActiveOverlay(overlay) {
+  inertOverlaySiblings.forEach(element => { element.inert = false; });
+  inertOverlaySiblings = [];
+  activeOverlay = overlay;
+  if (!overlay) return;
+  inertOverlaySiblings = Array.from(document.body.children).filter(element => (
+    element !== overlay && element.tagName !== 'SCRIPT' && !element.inert
+  ));
+  inertOverlaySiblings.forEach(element => { element.inert = true; });
+}
+
+function overlayFocusableElements() {
+  return Array.from(activeOverlay.querySelectorAll('a[href], button, input, select, textarea, [tabindex]'))
+    .filter(element => !element.disabled && element.tabIndex >= 0 && element.getClientRects().length);
+}
 
 function refreshBodyLock() {
   const menuOpen = document.getElementById('mobile-menu')?.classList.contains('is-open');
@@ -12,11 +30,19 @@ function toggleMobileMenu(forceOpen) {
   if (!menu) return;
 
   const open = typeof forceOpen === 'boolean' ? forceOpen : !menu.classList.contains('is-open');
+  if (open === menu.classList.contains('is-open')) return;
   menu.classList.toggle('is-open', open);
   menu.setAttribute('aria-hidden', String(!open));
   toggle?.setAttribute('aria-expanded', String(open));
   toggle?.setAttribute('aria-label', open ? 'Fermer le menu' : 'Ouvrir le menu');
+  setActiveOverlay(open ? menu : null);
   refreshBodyLock();
+  if (open) {
+    menu.querySelector('.menu-close')?.focus({ preventScroll: true });
+  } else {
+    const returnTarget = toggle?.getClientRects().length ? toggle : document.querySelector('.site-nav .brand');
+    returnTarget?.focus({ preventScroll: true });
+  }
 }
 
 // Pré-sélectionne l'objectif dans le formulaire (select caché + radio visible).
@@ -36,13 +62,16 @@ function openContactPopup(trigger = document.activeElement, objectif) {
   const overlay = document.getElementById('contact-overlay');
   if (!overlay) return;
 
-  lastContactTrigger = trigger instanceof HTMLElement ? trigger : null;
+  lastContactTrigger = document.getElementById('mobile-menu')?.contains(trigger)
+    ? document.getElementById('menu-toggle') : trigger instanceof HTMLElement ? trigger : null;
   toggleMobileMenu(false);
   overlay.classList.add('is-open');
   overlay.setAttribute('aria-hidden', 'false');
+  overlay.dispatchEvent(new Event('contact:open'));
   preselectProgram(objectif);
+  setActiveOverlay(overlay);
   refreshBodyLock();
-  window.requestAnimationFrame(() => document.getElementById('contact-close')?.focus());
+  document.getElementById('contact-close')?.focus({ preventScroll: true });
 }
 
 function closeContactPopup() {
@@ -51,8 +80,18 @@ function closeContactPopup() {
 
   overlay.classList.remove('is-open');
   overlay.setAttribute('aria-hidden', 'true');
+  overlay.dispatchEvent(new Event('contact:close'));
+  setActiveOverlay(null);
   refreshBodyLock();
-  lastContactTrigger?.focus();
+  const returnTarget = [lastContactTrigger, document.querySelector('.site-nav .brand')].find(target => {
+    if (!(target instanceof HTMLElement) || !target.isConnected || target.tabIndex < 0
+      || target.matches(':disabled, [aria-disabled="true"]')
+      || target.closest('[hidden], [inert], [aria-hidden="true"]')
+      || !target.getClientRects().length) return false;
+    const style = window.getComputedStyle(target);
+    return style.visibility === 'visible' && style.opacity !== '0';
+  });
+  returnTarget?.focus({ preventScroll: true });
   lastContactTrigger = null;
 }
 
@@ -139,6 +178,24 @@ document.addEventListener('DOMContentLoaded', () => {
     toggleMobileMenu(false);
   });
 
+  document.addEventListener('keydown', event => {
+    if (!activeOverlay || event.key !== 'Tab') return;
+    const focusable = overlayFocusableElements();
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault(); last?.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault(); first?.focus();
+    }
+  });
+  document.addEventListener('focusin', event => {
+    if (activeOverlay && !activeOverlay.contains(event.target)) overlayFocusableElements()[0]?.focus();
+  });
+  window.matchMedia('(min-width: 768px)').addEventListener('change', event => {
+    if (event.matches) toggleMobileMenu(false);
+  });
+
   document.querySelectorAll('#contactForm input[type="radio"][name="program"]').forEach(radio => {
     radio.addEventListener('change', () => {
       const proxy = radio.form?.querySelector('select.program-proxy[name="program"]');
@@ -158,116 +215,3 @@ document.addEventListener('DOMContentLoaded', () => {
     loadGymPhoto(element.dataset.pexelsQuery, element);
   });
 });
-
-// Widget vidéo autonome : état, événements et verrouillage distincts du modal contact.
-(function initVideoThumb() {
-  const setup = () => {
-    const playButton = document.getElementById('video-thumb-launcher');
-    const lightbox = document.getElementById('video-thumb-lightbox');
-    const closeButton = document.getElementById('video-thumb-close');
-    const player = document.getElementById('video-thumb-player');
-
-    if (!playButton || !lightbox || !closeButton || !player) return;
-
-    let videoTrigger = null;
-    let inertSiblings = [];
-
-    const getFocusableElements = () => Array.from(
-      lightbox.querySelectorAll('button:not([disabled]), iframe, [href], [tabindex]:not([tabindex="-1"])')
-    ).filter(element => !element.hasAttribute('hidden'));
-
-    const setBackgroundInert = shouldBeInert => {
-      if (shouldBeInert) {
-        inertSiblings = Array.from(document.body.children).filter(element => (
-          element !== lightbox && element.tagName !== 'SCRIPT' && !element.inert
-        ));
-        inertSiblings.forEach(element => { element.inert = true; });
-        return;
-      }
-
-      inertSiblings.forEach(element => { element.inert = false; });
-      inertSiblings = [];
-    };
-
-    const openVideoThumbLightbox = trigger => {
-      if (lightbox.classList.contains('is-open')) return;
-
-      videoTrigger = trigger instanceof HTMLElement ? trigger : playButton;
-
-      const iframe = document.createElement('iframe');
-      iframe.src = 'https://www.youtube-nocookie.com/embed/COiZtMYQcIc?autoplay=1&rel=0';
-      iframe.title = 'Vidéo de présentation de Samuel';
-      iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
-      iframe.referrerPolicy = 'strict-origin-when-cross-origin';
-      iframe.allowFullscreen = true;
-      player.appendChild(iframe);
-
-      lightbox.classList.add('is-open');
-      lightbox.setAttribute('aria-hidden', 'false');
-      document.body.classList.add('video-thumb-open');
-      setBackgroundInert(true);
-      closeButton.focus({ preventScroll: true });
-      window.setTimeout(() => {
-        if (lightbox.classList.contains('is-open')) closeButton.focus({ preventScroll: true });
-      }, 0);
-    };
-
-    const closeVideoThumbLightbox = () => {
-      if (!lightbox.classList.contains('is-open')) return;
-
-      player.querySelector('iframe')?.remove();
-      lightbox.classList.remove('is-open');
-      lightbox.setAttribute('aria-hidden', 'true');
-      document.body.classList.remove('video-thumb-open');
-      setBackgroundInert(false);
-      videoTrigger?.focus();
-      videoTrigger = null;
-    };
-
-    const trapVideoFocus = event => {
-      if (!lightbox.classList.contains('is-open') || event.key !== 'Tab') return;
-
-      const focusableElements = getFocusableElements();
-      if (!focusableElements.length) {
-        event.preventDefault();
-        closeButton.focus();
-        return;
-      }
-
-      const first = focusableElements[0];
-      const last = focusableElements[focusableElements.length - 1];
-
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-
-    playButton.addEventListener('click', () => openVideoThumbLightbox(playButton));
-    closeButton.addEventListener('click', closeVideoThumbLightbox);
-    lightbox.addEventListener('click', event => {
-      if (event.target === lightbox) closeVideoThumbLightbox();
-    });
-    lightbox.addEventListener('keydown', trapVideoFocus);
-    document.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && lightbox.classList.contains('is-open')) {
-        event.preventDefault();
-        closeVideoThumbLightbox();
-      }
-    });
-    document.addEventListener('focusin', event => {
-      if (lightbox.classList.contains('is-open') && !lightbox.contains(event.target)) {
-        closeButton.focus();
-      }
-    });
-  };
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', setup);
-  } else {
-    setup();
-  }
-})();

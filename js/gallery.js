@@ -17,6 +17,8 @@ const galleryVideos = [
 
 let currentItems = [...galleryItems];
 let lightboxIndex = 0;
+let lightboxTrigger = null;
+let lightboxInertSiblings = [];
 
 function renderGallery(filter = 'all') {
   const grid = document.getElementById('gallery-grid');
@@ -30,8 +32,7 @@ function renderGallery(filter = 'all') {
   if (currentItems.length === 0 && !showVideo) {
     grid.innerHTML = `
       <div class="gallery-empty" role="status">
-        <h3>Les photos arrivent bientôt.</h3>
-        <p>De nouvelles images seront ajoutées prochainement.</p>
+        <p>Aucune photo dans cette catégorie pour le moment.</p>
       </div>
     `;
     return;
@@ -47,39 +48,47 @@ function renderGallery(filter = 'all') {
     </button>
   `).join('') : '';
   grid.innerHTML = videoCards + currentItems.map((item, idx) => `
-    <div class="gallery-item" onclick="openLightbox(${idx})">
-      <img src="${item.src}" alt="${item.caption}" loading="lazy">
-      <div class="gallery-item-overlay">
-        <span class="gallery-item-caption">${item.caption}</span>
-      </div>
-    </div>
+    <button class="gallery-item gallery-photo-card" type="button" data-photo-index="${idx}" aria-labelledby="gallery-photo-caption-${idx}" aria-haspopup="dialog" aria-controls="gallery-lightbox">
+      <img src="${item.src}" alt="" loading="lazy">
+      <span class="gallery-item-overlay">
+        <span class="gallery-item-caption" id="gallery-photo-caption-${idx}">${item.caption}</span>
+      </span>
+    </button>
   `).join('');
-
-  document.querySelectorAll('.gallery-item').forEach(item => {
-    item.addEventListener('mousemove', function(e) {
-      const rect = this.getBoundingClientRect();
-      const x = ((e.clientX - rect.left) / rect.width) * 100;
-      const y = ((e.clientY - rect.top) / rect.height) * 100;
-      this.style.setProperty('--x', x + '%');
-      this.style.setProperty('--y', y + '%');
-    });
-  });
 }
 
-function openLightbox(idx) {
+function openLightbox(idx, trigger = document.activeElement) {
+  if (!currentItems[idx]) return;
   lightboxIndex = idx;
   const lb = document.getElementById('gallery-lightbox');
   if (!lb) return;
-  lb.classList.add('active');
-  document.body.style.overflow = 'hidden';
+  lightboxTrigger = trigger;
   renderLightboxMedia();
+  lb.classList.add('active');
+  lb.setAttribute('aria-hidden', 'false');
+  document.body.style.overflow = 'hidden';
+  lightboxInertSiblings = Array.from(document.body.children).filter(element => (
+    element !== lb && element.tagName !== 'SCRIPT' && !element.inert
+  ));
+  lightboxInertSiblings.forEach(element => { element.inert = true; });
+  document.getElementById('lightbox-close')?.focus({ preventScroll: true });
 }
 
 function closeLightbox() {
   const lb = document.getElementById('gallery-lightbox');
   if (!lb) return;
   lb.classList.remove('active');
+  lb.setAttribute('aria-hidden', 'true');
   document.body.style.overflow = '';
+  lightboxInertSiblings.forEach(element => { element.inert = false; });
+  lightboxInertSiblings = [];
+  const returnTarget = [lightboxTrigger, document.querySelector('.gallery-filter.active')].find(element => (
+    element instanceof HTMLElement && element.isConnected && !element.disabled
+    && !element.closest('[hidden], [inert]') && element.getClientRects().length
+    && getComputedStyle(element).visibility === 'visible'
+  ));
+  returnTarget?.focus({ preventScroll: true });
+  lightboxTrigger = null;
 }
 
 function lightboxNav(dir) {
@@ -97,10 +106,19 @@ function renderLightboxMedia() {
   if (caption) caption.textContent = item.caption;
 }
 
+document.getElementById('gallery-grid')?.addEventListener('click', event => {
+  const button = event.target.closest('.gallery-photo-card');
+  if (button) openLightbox(Number(button.dataset.photoIndex), button);
+});
+
 document.querySelectorAll('.gallery-filter').forEach(btn => {
   btn.addEventListener('click', function() {
-    document.querySelectorAll('.gallery-filter').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.gallery-filter').forEach(b => {
+      b.classList.remove('active');
+      b.setAttribute('aria-pressed', 'false');
+    });
     this.classList.add('active');
+    this.setAttribute('aria-pressed', 'true');
     renderGallery(this.dataset.filter);
   });
 });
@@ -110,7 +128,15 @@ document.addEventListener('keydown', e => {
   if (!lb?.classList.contains('active')) return;
   if (e.key === 'ArrowLeft') lightboxNav(-1);
   if (e.key === 'ArrowRight') lightboxNav(1);
-  if (e.key === 'Escape') closeLightbox();
+  if (e.key === 'Escape') { e.preventDefault(); closeLightbox(); return; }
+  if (e.key === 'Tab') {
+    const buttons = Array.from(lb.querySelectorAll('button'));
+    if (e.shiftKey && document.activeElement === buttons[0]) {
+      e.preventDefault(); buttons[buttons.length - 1].focus();
+    } else if (!e.shiftKey && document.activeElement === buttons[buttons.length - 1]) {
+      e.preventDefault(); buttons[0].focus();
+    }
+  }
 });
 
 document.getElementById('gallery-lightbox')?.addEventListener('click', function(e) {
@@ -123,7 +149,7 @@ Object.assign(window, { renderGallery, openLightbox, closeLightbox, lightboxNav 
 document.addEventListener('DOMContentLoaded', () => renderGallery());
 
 
-// Lecteur autonome, suivant le comportement du lecteur d'accueil.
+// Lecteur autonome des Shorts de la galerie.
 (() => {
   const lightbox = document.getElementById('gallery-video-lightbox');
   const closeButton = document.getElementById('gallery-video-close');

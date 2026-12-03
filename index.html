@@ -6,11 +6,11 @@
   <link rel="icon" type="image/x-icon" href="/images/favicon.ico?v=2" sizes="16x16 32x32 48x48 64x64 128x128 256x256">
   <title>X-Zone Fitness | Coaching personnel à Montréal</title>
   <meta name="description" content="Atteins tes objectifs avec Samuel, coach personnel certifié à Montréal. Un accompagnement humain, clair et adapté à ton rythme.">
-  <link rel="canonical" href="https://xzonefitness.ca/">
+  <link rel="canonical" href="https://xzonefitness.netlify.app/">
   <meta property="og:title" content="X-Zone Fitness | Coaching personnel à Montréal">
-  <meta property="og:description" content="Ta forme, ton rythme. Coaching personnel avec Samuel à Montréal.">
-  <meta property="og:image" content="images/Accueil.png">
-  <meta property="og:url" content="https://xzonefitness.ca/">
+  <meta property="og:description" content="La posture est la clé du développement. Coaching personnel avec Samuel à Montréal.">
+  <meta property="og:image" content="https://xzonefitness.netlify.app/images/Accueil.png">
+  <meta property="og:url" content="https://xzonefitness.netlify.app/">
   <meta property="og:type" content="website">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -243,14 +243,14 @@
         <a href="galerie.html">Galerie</a>
       </div>
 
-      <button class="nav-cta" type="button" data-contact-trigger>Réserver un call</button>
+      <button class="nav-cta" type="button" data-contact-trigger>Prendre rendez-vous</button>
       <button class="menu-toggle" id="menu-toggle" type="button" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="mobile-menu">
         <span></span><span></span><span></span>
       </button>
     </nav>
   </header>
 
-  <div class="mobile-menu" id="mobile-menu" aria-hidden="true">
+  <div class="mobile-menu" id="mobile-menu" role="dialog" aria-modal="true" aria-label="Menu de navigation" aria-hidden="true">
     <div class="mobile-menu-top">
       <span class="brand">X-Zone Fitness</span>
       <button class="menu-close" type="button" aria-label="Fermer le menu">
@@ -261,7 +261,7 @@
       <a href="#accueil">Accueil</a>
       <a href="#objectifs">Objectifs</a>
       <a href="galerie.html">Galerie</a>
-      <button type="button" data-contact-trigger>Réserver un call</button>
+      <button type="button" data-contact-trigger>Prendre rendez-vous</button>
     </nav>
   </div>
 
@@ -277,14 +277,6 @@
         <div class="hero-photo">
           <img src="images/Accueil.png" alt="Samuel accompagne une cliente pendant son entraînement" width="1749" height="824" fetchpriority="high">
         </div>
-        <button class="video-thumb-launcher" id="video-thumb-launcher" type="button" aria-label="Lire la vidéo de présentation de Samuel" aria-haspopup="dialog" aria-controls="video-thumb-lightbox">
-          <span class="video-thumb-media">
-            <span class="video-thumb-play" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><path d="M9 6.5 18 12l-9 5.5Z"/></svg>
-              <span>Play</span>
-            </span>
-          </span>
-        </button>
       </div>
     </section>
 
@@ -436,16 +428,6 @@
       <span>Tous droits réservés.</span>
     </div>
   </footer>
-
-  <div class="video-thumb-lightbox" id="video-thumb-lightbox" role="dialog" aria-modal="true" aria-labelledby="video-thumb-lightbox-title" aria-hidden="true">
-    <div class="video-thumb-dialog">
-      <h2 class="video-thumb-sr-only" id="video-thumb-lightbox-title">Vidéo de présentation de Samuel</h2>
-      <button class="video-thumb-close" id="video-thumb-close" type="button" aria-label="Fermer la vidéo">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
-      </button>
-      <div class="video-thumb-player" id="video-thumb-player"></div>
-    </div>
-  </div>
 
   <div class="contact-overlay" id="contact-overlay" aria-hidden="true">
     <div class="contact-dialog" role="dialog" aria-modal="true" aria-labelledby="contact-title">

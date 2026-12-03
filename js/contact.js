@@ -58,7 +58,8 @@ function ensureConfirm(dialog) {
 }
 
 // Succès : masque le formulaire + l'intro, affiche la confirmation, gère le focus.
-function showConfirmation(dialog, form) {
+function showConfirmation(dialog, form, isCurrentSubmission) {
+  if (!isCurrentSubmission()) return;
   const intro = dialog.querySelector('.contact-intro');
   const confirm = ensureConfirm(dialog);
   const textWrap = confirm.querySelector('.contact-confirm-text');
@@ -72,6 +73,7 @@ function showConfirmation(dialog, form) {
 
   // Texte injecté APRÈS insertion pour que la région aria-live l'annonce.
   window.requestAnimationFrame(() => {
+    if (!isCurrentSubmission()) return;
     textWrap.innerHTML =
       '<h2>C’est envoyé !</h2>' +
       '<p>Samuel te répondra personnellement, très vite.</p>';
@@ -79,7 +81,9 @@ function showConfirmation(dialog, form) {
 
   // Le focus part vers un élément toujours accessible (le bouton de fermeture).
   const closeBtn = document.getElementById('contact-close');
-  window.requestAnimationFrame(() => closeBtn && closeBtn.focus());
+  window.requestAnimationFrame(() => {
+    if (isCurrentSubmission()) closeBtn?.focus();
+  });
 }
 
 // Restaure l'état formulaire (utilisé quand le modal est ré-ouvert).
@@ -100,21 +104,36 @@ document.addEventListener('DOMContentLoaded', () => {
   const msgEl = ensureMessageElement(form, successEl);
   const dialog = form.closest('.contact-dialog');
 
-  // Ré-ouverture du modal : on repart de l'état formulaire. L'ouverture/fermeture
-  // reste 100% gérée par home.js ; on se contente d'observer sa classe .is-open.
+  // home.js signale les ouvertures/fermetures de façon synchrone : une réponse
+  // ou une animation de l'ouverture précédente ne doit plus modifier l'interface.
   const overlay = document.getElementById('contact-overlay');
-  if (dialog && overlay && 'MutationObserver' in window) {
-    const mo = new MutationObserver(() => {
-      if (overlay.classList.contains('is-open')) resetConfirmation(dialog, form);
-    });
-    mo.observe(overlay, { attributes: true, attributeFilter: ['class'] });
-  }
+  const submitText = submitBtn?.textContent || '';
+  let openingVersion = 0;
+  let activeSubmission = null;
+  overlay?.addEventListener('contact:close', () => {
+    openingVersion++;
+    activeSubmission = null;
+  });
+  overlay?.addEventListener('contact:open', () => {
+    openingVersion++;
+    activeSubmission = null;
+    if (dialog) resetConfirmation(dialog, form);
+    msgEl.textContent = '';
+    msgEl.className = 'form-message';
+    const programError = document.getElementById('program-message');
+    if (programError) { programError.textContent = ''; programError.style.display = 'none'; }
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = submitText;
+    }
+  });
 
   const getFieldValue = (name, legacySelector) =>
     form.querySelector(`[name="${name}"]`)?.value ?? form.querySelector(legacySelector)?.value ?? '';
 
   form.addEventListener('submit', async event => {
     event.preventDefault();
+    if (activeSubmission?.pending || (overlay && !overlay.classList.contains('is-open'))) return;
 
     const name = getFieldValue('name', '#field-name');
     const email = getFieldValue('email', '#field-email');
@@ -143,6 +162,7 @@ document.addEventListener('DOMContentLoaded', () => {
         msgEl.textContent = 'Sélectionne un programme';
         msgEl.className = 'form-message error';
       }
+      form.querySelector('input[type="radio"][name="program"]')?.focus();
       return;
     }
     if (programErrEl) {
@@ -150,7 +170,11 @@ document.addEventListener('DOMContentLoaded', () => {
       programErrEl.style.display = 'none';
     }
 
-    const originalText = submitBtn?.textContent || '';
+    const submission = { openingVersion, pending: true };
+    activeSubmission = submission;
+    const isCurrentSubmission = () => activeSubmission === submission
+      && submission.openingVersion === openingVersion
+      && (!overlay || overlay.classList.contains('is-open'));
     if (submitBtn) {
       submitBtn.disabled = true;
       submitBtn.textContent = 'Envoi en cours…';
@@ -165,9 +189,11 @@ document.addEventListener('DOMContentLoaded', () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name, email, phone, program, message })
       });
+      if (!isCurrentSubmission()) return;
 
       let data = null;
       try { data = await res.json(); } catch {}
+      if (!isCurrentSubmission()) return;
 
       if (!res.ok) {
         // Affiche le message d'erreur réel renvoyé par la Function (ex. 400) plutôt qu'un texte générique.
@@ -179,18 +205,22 @@ document.addEventListener('DOMContentLoaded', () => {
       form.reset();
       if (dialog) {
         if (successEl) successEl.style.display = 'none';
-        showConfirmation(dialog, form);
+        showConfirmation(dialog, form, isCurrentSubmission);
       } else if (successEl) {
         // Repli si la structure du dialogue diffère : comportement d'origine.
         successEl.style.display = 'block';
       }
     } catch {
+      if (!isCurrentSubmission()) return;
       msgEl.textContent = 'Un problème est survenu. Réessaie ou écris-nous directement.';
       msgEl.className = 'form-message error';
     } finally {
-      if (submitBtn) {
-        submitBtn.disabled = false;
-        submitBtn.textContent = originalText;
+      if (isCurrentSubmission()) {
+        submission.pending = false;
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = submitText;
+        }
       }
     }
   });
