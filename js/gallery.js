@@ -1,5 +1,19 @@
 // Les prochaines photos seront ajoutées depuis le dossier images/galerie/.
 const galleryItems = [];
+const galleryVideos = [
+  {
+    id: 'tvwkt3dNKR0',
+    title: 'Lat pulldown : le tirage vertical',
+    label: 'Lat Pulldown',
+    image: 'images/intro-short.webp'
+  },
+  {
+    id: 'EfHJBN0Nmlw',
+    title: 'Chest Press — Presse pectorale',
+    label: 'Chest Press',
+    image: 'images/chest-press.webp'
+  }
+];
 
 let currentItems = [...galleryItems];
 let lightboxIndex = 0;
@@ -23,14 +37,16 @@ function renderGallery(filter = 'all') {
     return;
   }
 
-  const videoCard = showVideo ? `
-    <button class="gallery-item gallery-video-card" type="button" id="gallery-video-launcher" aria-label="Lire Lat pulldown : le tirage vertical">
-      <img class="gallery-video-image" src="images/intro-short.webp" alt="" loading="lazy">
-      <span class="gallery-video-placeholder"><span class="gallery-video-play" aria-hidden="true">&#9654;</span></span>
-      <span class="gallery-item-overlay"><span class="gallery-item-caption">Lat pulldown : le tirage vertical</span></span>
+  const videoCards = showVideo ? galleryVideos.map(video => `
+    <button class="gallery-item gallery-video-card" type="button" data-video-id="${video.id}" aria-label="Lire la vidéo : ${video.label}">
+      <img class="gallery-video-image" src="${video.image}" alt="" loading="lazy">
+      <span class="gallery-video-placeholder"><span class="gallery-video-play">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5v14l11-7Z"/></svg>
+      </span></span>
+      <span class="gallery-item-overlay"><span class="gallery-item-caption">${video.title}</span></span>
     </button>
-  ` : '';
-  grid.innerHTML = videoCard + currentItems.map((item, idx) => `
+  `).join('') : '';
+  grid.innerHTML = videoCards + currentItems.map((item, idx) => `
     <div class="gallery-item" onclick="openLightbox(${idx})">
       <img src="${item.src}" alt="${item.caption}" loading="lazy">
       <div class="gallery-item-overlay">
@@ -112,20 +128,26 @@ document.addEventListener('DOMContentLoaded', () => renderGallery());
   const lightbox = document.getElementById('gallery-video-lightbox');
   const closeButton = document.getElementById('gallery-video-close');
   const player = document.getElementById('gallery-video-player');
+  const title = document.getElementById('gallery-video-title');
+  const youtubeLink = lightbox.querySelector('.gallery-video-link');
   let trigger = null;
   let inertSiblings = [];
 
   document.getElementById('gallery-grid')?.addEventListener('click', event => {
-    const button = event.target.closest('#gallery-video-launcher');
+    const button = event.target.closest('.gallery-video-card');
     if (!button) return;
+    const video = galleryVideos.find(item => item.id === button.dataset.videoId);
+    if (!video) return;
     trigger = button;
+    title.textContent = video.title;
+    youtubeLink.href = `https://www.youtube.com/shorts/${video.id}`;
     const iframe = document.createElement('iframe');
-    iframe.src = 'https://www.youtube-nocookie.com/embed/tvwkt3dNKR0?autoplay=1&rel=0';
-    iframe.title = 'Lat pulldown : le tirage vertical';
+    iframe.src = `https://www.youtube-nocookie.com/embed/${video.id}?autoplay=1&rel=0`;
+    iframe.title = video.title;
     iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
     iframe.referrerPolicy = 'strict-origin-when-cross-origin';
     iframe.allowFullscreen = true;
-    player.appendChild(iframe);
+    player.replaceChildren(iframe);
     lightbox.classList.add('is-open');
     lightbox.setAttribute('aria-hidden', 'false');
     document.body.classList.add('video-thumb-open');
