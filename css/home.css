@@ -296,11 +296,12 @@ p {
 }
 
 .hero-copy h1 {
-  max-width: 8ch;
-  font-size: clamp(2.75rem, 13vw, 4rem);
+  max-width: 100%;
+  font-size: clamp(1.75rem, 8vw, 3.25rem);
   font-weight: 800;
   letter-spacing: -0.055em;
-  line-height: 0.98;
+  line-height: 1.08;
+  text-wrap: balance;
 }
 
 .hero-copy p {
@@ -812,7 +813,7 @@ body.video-thumb-open {
   gap: 10px;
 }
 
-.footer-socials a {
+.footer-social-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -831,7 +832,7 @@ body.video-thumb-open {
   stroke-width: 1.7;
 }
 
-.footer-socials a:last-child svg {
+.footer-social-icon:last-child svg {
   fill: currentColor;
   stroke: none;
 }
@@ -1518,7 +1519,7 @@ body.video-thumb-open {
   }
 
   .hero-copy h1 {
-    font-size: clamp(4rem, 6vw, 6.25rem);
+    font-size: clamp(1.75rem, 3.6vw, 3.25rem);
   }
 
   .hero-copy p {
