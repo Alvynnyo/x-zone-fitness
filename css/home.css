@@ -1310,6 +1310,13 @@ body.video-thumb-open {
   background: rgba(13, 26, 15, 0.85);
   box-shadow: 0 0 20px rgba(34, 197, 94, 0.34);
 }
+.gallery-video-play svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+  transform: translateX(1px);
+}
+.gallery-video-lightbox.is-open { transition-property: opacity; }
 .gallery-video-dialog { width: min(90vw, calc((100dvh - 130px) * 9 / 16)); }
 .gallery-video-player { aspect-ratio: 9 / 16; }
 .gallery-video-link { color: #f7faf7; text-align: center; font-weight: 700; }
