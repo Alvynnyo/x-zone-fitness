@@ -6,10 +6,11 @@
   <link rel="icon" type="image/x-icon" href="/images/favicon.ico?v=2" sizes="16x16 32x32 48x48 64x64 128x128 256x256">
   <title>Galerie | X-Zone Fitness</title>
   <meta name="description" content="Découvre les séances et moments de coaching avec Samuel chez X-Zone Fitness à Montréal.">
+  <link rel="canonical" href="https://xzonefitness.netlify.app/galerie.html">
   <meta property="og:title" content="Galerie | X-Zone Fitness">
   <meta property="og:description" content="Entraînements et coaching personnel avec Samuel à Montréal.">
-  <meta property="og:image" content="images/Accueil.png">
-  <meta property="og:url" content="https://xzonefitness.ca/galerie.html">
+  <meta property="og:image" content="https://xzonefitness.netlify.app/images/Accueil.png">
+  <meta property="og:url" content="https://xzonefitness.netlify.app/galerie.html">
   <meta property="og:type" content="website">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -25,14 +26,14 @@
         <a href="index.html#objectifs">Objectifs</a>
         <a href="galerie.html" aria-current="page">Galerie</a>
       </div>
-      <button class="nav-cta" type="button" data-contact-trigger>Réserver un call</button>
+      <button class="nav-cta" type="button" data-contact-trigger>Prendre rendez-vous</button>
       <button class="menu-toggle" id="menu-toggle" type="button" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="mobile-menu">
         <span></span><span></span><span></span>
       </button>
     </nav>
   </header>
 
-  <div class="mobile-menu" id="mobile-menu" aria-hidden="true">
+  <div class="mobile-menu" id="mobile-menu" role="dialog" aria-modal="true" aria-label="Menu de navigation" aria-hidden="true">
     <div class="mobile-menu-top">
       <span class="brand">X-Zone Fitness</span>
       <button class="menu-close" type="button" aria-label="Fermer le menu">
@@ -43,7 +44,7 @@
       <a href="index.html#accueil">Accueil</a>
       <a href="index.html#objectifs">Objectifs</a>
       <a href="galerie.html" aria-current="page">Galerie</a>
-      <button type="button" data-contact-trigger>Réserver un call</button>
+      <button type="button" data-contact-trigger>Prendre rendez-vous</button>
     </nav>
   </div>
 
@@ -63,10 +64,10 @@
           <h2 id="gallery-title">Le travail réel.</h2>
         </div>
         <div id="gallery-filters" class="gallery-filters" aria-label="Filtrer la galerie">
-          <button class="gallery-filter active" type="button" data-filter="all">Tout</button>
-          <button class="gallery-filter" type="button" data-filter="training">Entraînement</button>
-          <button class="gallery-filter" type="button" data-filter="coaching">Coaching</button>
-          <button class="gallery-filter" type="button" data-filter="results">Résultats</button>
+          <button class="gallery-filter active" type="button" data-filter="all" aria-pressed="true">Tout</button>
+          <button class="gallery-filter" type="button" data-filter="training" aria-pressed="false">Entraînement</button>
+          <button class="gallery-filter" type="button" data-filter="coaching" aria-pressed="false">Coaching</button>
+          <button class="gallery-filter" type="button" data-filter="results" aria-pressed="false">Résultats</button>
         </div>
       </div>
       <div id="gallery-grid" class="gallery-grid"></div>
@@ -84,7 +85,7 @@
     </div>
   </div>
 
-  <div id="gallery-lightbox" class="gallery-lightbox" aria-label="Aperçu de l’image">
+  <div id="gallery-lightbox" class="gallery-lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-caption" aria-hidden="true">
     <button id="lightbox-close" type="button" onclick="closeLightbox()" aria-label="Fermer">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
     </button>
